@@ -1,0 +1,6 @@
+# Keep the build context small and free of local dev state.
+app/node_modules
+**/node_modules
+.git
+*.log
+.DS_Store

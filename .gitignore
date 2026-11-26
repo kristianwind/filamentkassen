@@ -1,0 +1,7 @@
+node_modules/
+*.log
+.DS_Store
+app/web/app.bundle.js
+app/web/icon-192.png
+app/web/icon-512.png
+app/web/maskable-512.png

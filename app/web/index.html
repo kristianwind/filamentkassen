@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10151c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Filamentkassen">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <title>Filamentkassen</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <div class="brand"><span class="logo"></span> Filamentkassen</div>
+      <nav id="tabs" hidden></nav>
+    </header>
+    <main id="main"></main>
+  </div>
+
+  <!-- ============================================================ login -->
+  <template id="tpl-login">
+    <div class="auth-card">
+      <h1>Filamentkassen</h1>
+      <p class="muted">Hold styr på dine filament-ruller</p>
+      <form id="login-form">
+        <label>Adgangskode
+          <input type="password" id="login-pw" autocomplete="current-password" required>
+        </label>
+        <button type="submit" class="primary">Log ind</button>
+      </form>
+      <div id="login-passkey" hidden>
+        <p class="muted">Du skal også bekræfte med din app-pass</p>
+        <button id="login-verify" class="primary">Bekræft med app-pass</button>
+      </div>
+      <div id="login-err" class="err" hidden></div>
+    </div>
+  </template>
+
+  <!-- ======================================================== dashboard -->
+  <template id="tpl-dashboard">
+    <div class="page">
+      <h1>Oversigt</h1>
+      <div class="cards" id="dash-cards"></div>
+      <div class="cols">
+        <section class="card">
+          <h2>Lav på lager</h2>
+          <div id="dash-low"></div>
+        </section>
+        <section class="card">
+          <h2>Seneste forbrug</h2>
+          <div id="dash-recent"></div>
+        </section>
+      </div>
+      <div class="cols">
+        <section class="card"><h2>Efter mærke</h2><div id="dash-brand"></div></section>
+        <section class="card"><h2>Efter materiale</h2><div id="dash-material"></div></section>
+        <section class="card"><h2>Pladser</h2><div id="dash-loc"></div></section>
+      </div>
+    </div>
+  </template>
+
+  <!-- ============================================================== spools -->
+  <template id="tpl-spools">
+    <div class="page">
+      <div class="page-head">
+        <h1>Ruller</h1>
+        <button class="primary" id="spool-new">＋ Ny rulle</button>
+      </div>
+      <div class="filters">
+        <input id="spool-q" type="search" placeholder="Søg i ruller…">
+        <select id="spool-material"><option value="">Alt materiale</option></select>
+        <select id="spool-status">
+          <option value="">Alles status</option>
+          <option value="full">Fuld</option>
+          <option value="partial">Delvist</option>
+          <option value="empty">Tom</option>
+        </select>
+        <select id="spool-loc"><option value="">Alle pladser</option></select>
+      </div>
+      <div id="spool-list" class="list"></div>
+    </div>
+  </template>
+
+  <template id="tpl-spool-form">
+    <div class="modal" id="spool-modal">
+      <div class="modal-box">
+        <h2 id="spool-form-title">Ny rulle</h2>
+        <form id="spool-form">
+          <input type="hidden" id="sf-id">
+          <div class="row2">
+            <label>Mærke <input id="sf-brand" list="dl-brands" placeholder="f.eks. Bambu Lab"></label>
+            <label>Materiale
+              <select id="sf-material" required></select>
+            </label>
+          </div>
+          <div class="row2">
+            <label>Farve <input id="sf-color-name" list="dl-colors" placeholder="f.eks. Hvid"></label>
+            <label>Prøve <input id="sf-color-hex" type="color" value="#888888"></label>
+          </div>
+          <div class="row2">
+            <label>Fuld vægt (g) <input id="sf-full-weight" type="number" min="1" step="1" value="1000"></label>
+            <label>Resterer (g) <input id="sf-weight" type="number" min="0" step="1" value="0"></label>
+          </div>
+          <div class="row2">
+            <label>Diameter (mm) <input id="sf-diameter" type="number" min="0.5" step="0.1" value="1.75"></label>
+            <label>Barcode/EAN <input id="sf-barcode" placeholder="scannet kode"></label>
+          </div>
+          <div class="row2">
+            <label>Serie/lot nr. <input id="sf-serial" placeholder="valgfrit"></label>
+            <label>Plads
+              <select id="sf-loc"><option value="">– ingen –</option></select>
+            </label>
+          </div>
+          <label>Bemærk <textarea id="sf-notes" rows="2" placeholder="valgfrit"></textarea></label>
+          <div class="modal-actions">
+            <button type="button" id="spool-form-cancel">Annuller</button>
+            <button type="submit" class="primary">Gem</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-spool-detail">
+    <div class="modal" id="spool-detail-modal">
+      <div class="modal-box wide">
+        <div class="detail-head">
+          <span class="swatch" id="sd-swatch"></span>
+          <div>
+            <h2 id="sd-name"></h2>
+            <p class="muted" id="sd-meta"></p>
+          </div>
+          <button class="x" id="sd-close" aria-label="Luk">×</button>
+        </div>
+
+        <div class="detail-grid">
+          <section class="card">
+            <h3>Vægt <span id="sd-status" class="badge"></span></h3>
+            <div class="bar"><div id="sd-bar"></div></div>
+            <p><b id="sd-weight"></b> g tilbage af <span id="sd-full-weight"></span> g</p>
+            <div class="row-inline">
+              <button id="sd-use-50">−50 g</button>
+              <button id="sd-use-100">−100 g</button>
+              <button id="sd-use-250">−250 g</button>
+              <button id="sd-refill">Tilsæt…</button>
+            </div>
+            <form id="sd-use-form" class="row-inline">
+              <input type="number" id="sd-use-g" min="1" step="1" placeholder="g" required>
+              <button type="submit">Anvend</button>
+            </form>
+          </section>
+
+          <section class="card">
+            <h3>QR-etiket</h3>
+            <div id="sd-qr" class="qrbox"></div>
+            <p class="muted small">Udskriv og klistr på rullen – scan med telefonen og land her.</p>
+            <a id="sd-label-link" href="#" target="_blank" rel="noopener">Udskriv etiket ↗</a>
+          </section>
+        </div>
+
+        <section class="card">
+          <h3>Forbrugslog <span class="muted small">(nyeste først)</span></h3>
+          <div id="sd-usage"></div>
+        </section>
+
+        <section class="card">
+          <h3>Handlinger</h3>
+          <div class="row-inline">
+            <button id="sd-edit">Rediger</button>
+            <button id="sd-delete" class="danger">Slet rulle</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </template>
+
+  <!-- =========================================================== locations -->
+  <template id="tpl-locations">
+    <div class="page">
+      <h1>Kasser og pladser</h1>
+      <form id="loc-form" class="inline-form">
+        <input id="loc-name" placeholder="Navn – f.eks. Skab 1" required>
+        <select id="loc-kind">
+          <option value="box">Kasse</option>
+          <option value="shelf">Hylde</option>
+          <option value="drawer">Skuffe</option>
+          <option value="printer">Printer</option>
+          <option value="other">Andet</option>
+        </select>
+        <button type="submit" class="primary">Tilføj</button>
+      </form>
+      <div id="loc-list" class="list"></div>
+    </div>
+  </template>
+
+  <!-- ============================================================= catalog -->
+  <template id="tpl-catalog">
+    <div class="page">
+      <h1>Arkiv</h1>
+      <p class="muted">Foruddefineret filament (Bambu, Polyterra m.fl.). Udfyld barcodes for automatisk genkendelse ved scan.</p>
+      <div class="filters">
+        <input id="cat-q" type="search" placeholder="Søg i arkivet…">
+        <select id="cat-brand"><option value="">Alle mærker</option></select>
+      </div>
+      <div class="row-inline" id="cat-add-bar">
+        <button id="cat-new">＋ Tilføj til arkiv</button>
+      </div>
+      <div id="cat-list" class="list"></div>
+    </div>
+  </template>
+
+  <template id="tpl-catalog-form">
+    <div class="modal" id="cat-modal">
+      <div class="modal-box">
+        <h2 id="cat-form-title">Ny arkivpost</h2>
+        <form id="cat-form">
+          <input type="hidden" id="cf-id">
+          <div class="row2">
+            <label>Mærke <input id="cf-brand" required list="dl-brands"></label>
+            <label>Materiale <input id="cf-material" required list="dl-materials"></label>
+          </div>
+          <div class="row2">
+            <label>Farve <input id="cf-color-name" required list="dl-colors"></label>
+            <label>Prøve <input id="cf-color-hex" type="color" value="#888888"></label>
+          </div>
+          <div class="row2">
+            <label>Model/variant <input id="cf-model" placeholder="f.eks. PLA Matte"></label>
+            <label>Barcode/EAN <input id="cf-barcode" placeholder="f.eks. 5714261001234"></label>
+          </div>
+          <label>Webadresse <input id="cf-url" type="url" placeholder="https://…"></label>
+          <div class="modal-actions">
+            <button type="button" id="cat-form-cancel">Annuller</button>
+            <button type="submit" class="primary">Gem</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </template>
+
+  <!-- ============================================================ scanner -->
+  <template id="tpl-scanner">
+    <div class="page">
+      <h1>Scanner</h1>
+      <p class="muted">Scan en QR-etiket fra en rulle, eller en EAN-kode fra en pakke. Eller tast koden ind manuelt.</p>
+      <div class="scanner-box">
+        <video id="scan-video" playsinline muted></video>
+        <div id="scan-overlay"></div>
+      </div>
+      <div class="row-inline">
+        <button id="scan-start" class="primary">Start kamera</button>
+        <button id="scan-stop">Stop</button>
+      </div>
+      <form id="scan-manual" class="inline-form">
+        <input id="scan-manual-code" placeholder="Kode (EAN/UPC/QR-tekst)">
+        <button type="submit" class="primary">Slå op</button>
+      </form>
+      <div id="scan-result"></div>
+    </div>
+  </template>
+
+  <!-- =========================================================== settings -->
+  <template id="tpl-settings">
+    <div class="page">
+      <h1>Indstillinger</h1>
+
+      <section class="card">
+        <h2>Adgangskode</h2>
+        <p class="muted">Adgangskoden ændres i Yggdrasil-panelet (variablen <code>PASSWORD</code>) og gælder efter genstart.</p>
+        <button id="btn-logout">Log ud</button>
+      </section>
+
+      <section class="card">
+        <h2>App-pass (2. faktor)</h2>
+        <p class="muted">Tilføj en app-pass (fingerprint, Face ID eller sikkerhedsnøgle), så kræves den ved indlogning.</p>
+        <div id="pk-list" class="list"></div>
+        <div class="row-inline">
+          <button id="pk-add">Tilføj app-pass</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Bambu Lab printer</h2>
+        <p class="muted" id="bambu-status"></p>
+        <p class="muted small">Konfigureres via panelvariablerne <code>BAMBU_HOST</code> (f.eks. <code>https://xxxx.makerworld.bambulab.com</code>) og <code>BAMBU_ACCESS_CODE</code>.</p>
+        <div class="row-inline">
+          <button id="bambu-test">Test tilslutning</button>
+          <button id="bambu-history">Hent print-historik</button>
+        </div>
+        <div id="bambu-out"></div>
+      </section>
+
+      <section class="card">
+        <h2>Database</h2>
+        <div class="row-inline">
+          <a id="btn-export" href="/api/export" class="btnlike">Eksporter som JSON</a>
+          <label class="btnlike">
+            Importér backup
+            <input id="btn-import" type="file" accept="application/json" hidden>
+          </label>
+        </div>
+        <p id="import-out" class="muted small"></p>
+      </section>
+
+      <section class="card">
+        <h2>Info</h2>
+        <p id="meta-out" class="muted small"></p>
+      </section>
+    </div>
+  </template>
+
+  <datalist id="dl-materials"></datalist>
+  <datalist id="dl-brands"></datalist>
+  <datalist id="dl-colors"></datalist>
+
+  <script type="module" src="/app.bundle.js"></script>
+</body>
+</html>

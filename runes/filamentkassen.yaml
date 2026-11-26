@@ -1,0 +1,55 @@
+gameskill:
+  id: filamentkassen
+  name: "Filamentkassen"
+  category: "Apps"
+  description: "A personal filament inventory: track your boxes (kasser) and spools (ruller), scan a spool's barcode from your phone and it lands back in the stock with one tap. Bambu Lab and Polyterra catalogues are pre-seeded, the app installs to your phone's home screen as a PWA, and login is a password with an optional passkey (app-pass) as second factor. One small Node container, SQLite database in /data."
+  author: "kristianwind"
+  version: 1
+  icon: "app"
+
+  # The app owns its own command (no image entrypoint to keep): `node server.js`
+  # starts SQLite in /data, seeds the catalogue on first start, and listens on
+  # the fixed container port 8080, which the panel publishes to an allocated
+  # host port. `exec` keeps node as PID 1 so a SIGTERM reaches it directly and
+  # it exits 0 well inside stop_timeout.
+  docker:
+    image: "ghcr.io/kristianwind/filamentkassen:latest"
+    data_path: /data
+
+  variables:
+    - key: PASSWORD
+      name: "Login password"
+      type: string
+      required: true
+      secret: true
+      hint: "The one password that opens the app. It is re-read on every start, so changing it here and restarting is how you change the login."
+    - key: PUBLIC_URL
+      name: "Public URL (optional)"
+      type: string
+      default: ""
+      pattern: '^$|^https?://[^/\\s]+(/.*)?$'
+      hint: "Exactly how you reach the app, e.g. https://print.example.com — only needed for the passkey (app-pass) to register; the app otherwise uses the browser's own address."
+    - key: BAMBU_HOST
+      name: "Bambu Lab printer host (optional)"
+      type: string
+      default: ""
+      hint: "IP or hostname of your Bambu Lab printer, if you want its filament usage pulled in."
+    - key: BAMBU_ACCESS_CODE
+      name: "Bambu access code (optional)"
+      type: string
+      default: ""
+      secret: true
+      hint: "The printer's access code — Settings → Network → Access code — used together with BAMBU_HOST."
+
+  startup:
+    # node:sqlite is built into node:26; there is nothing to migrate — the
+    # database is created and the catalogue seeded on first start, idempotently.
+    command: "exec node server.js"
+    done_regex: "Listening on :8080"
+    stop_timeout: 30
+
+  ports:
+    - { name: web, default: 8080, protocol: tcp }
+
+  backup:
+    include: ["."]

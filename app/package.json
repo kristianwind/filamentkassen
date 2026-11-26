@@ -1,0 +1,23 @@
+{
+  "name": "filamentkassen",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node server.js",
+    "build": "esbuild web/main.js --bundle --minify --format=esm --target=es2022 --outfile=web/app.bundle.js",
+    "icons": "node tools/make-icons.mjs"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.14.0",
+    "@simplewebauthn/server": "^13.1.0",
+    "hono": "^4.6.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@zxing/browser": "^0.1.5",
+    "@zxing/library": "^0.21.3",
+    "esbuild": "^0.24.0"
+  }
+}
