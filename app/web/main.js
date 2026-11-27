@@ -97,15 +97,21 @@ const TABS = [
 ];
 
 function renderTabs() {
-  tabs.innerHTML = '';
-  tabs.hidden = false;
-  for (const [id, label] of TABS) {
-    const b = document.createElement('button');
-    b.textContent = label;
-    if (state.view === id) b.classList.add('active');
-    b.onclick = () => go(id);
-    tabs.appendChild(b);
+  if (!tabs.childElementCount) {
+    for (const [id, label] of TABS) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.dataset.view = id;
+      button.onclick = () => go(id);
+      tabs.appendChild(button);
+    }
   }
+  for (const button of tabs.children) {
+    if (button.dataset.view === state.view) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
+  tabs.hidden = false;
 }
 
 function go(view) {
@@ -275,11 +281,7 @@ async function fillSpoolFilters() {
 }
 
 function openSpoolForm(prefill = {}) {
-  const t = TPL('spool-form');
-  document.body.appendChild(t);
-  const modal = t.querySelector('#spool-modal');
-  closeModals();
-  document.body.appendChild(modal);
+  const modal = openModal('spool-form');
   const locs = api('/api/locations');
   const sel = $('#sf-loc');
   locs.then(list => {
@@ -341,6 +343,13 @@ function openSpoolForm(prefill = {}) {
   };
 }
 
+function openModal(template) {
+  const modal = TPL(template).querySelector('.modal');
+  closeModals();
+  document.body.appendChild(modal);
+  return modal;
+}
+
 function closeModals() {
   document.querySelectorAll('.modal').forEach(m => m.remove());
 }
@@ -348,11 +357,7 @@ function closeModals() {
 async function openSpool(id) {
   const sp = await api(`/api/spools/${id}`);
   state.spool = sp;
-  closeModals();
-  const t = TPL('spool-detail');
-  document.body.appendChild(t);
-  const modal = t.querySelector('#spool-detail-modal');
-  document.body.appendChild(modal);
+  const modal = openModal('spool-detail');
 
   $('#sd-swatch').style.background = sp.color_hex;
   $('#sd-name').textContent = [sp.brand, sp.material, sp.color_name].filter(Boolean).join(' ');
@@ -469,11 +474,7 @@ async function vCatalog() {
 }
 
 function openCatalogForm(row) {
-  closeModals();
-  const t = TPL('catalog-form');
-  document.body.appendChild(t);
-  const modal = t.querySelector('#cat-modal');
-  document.body.appendChild(modal);
+  const modal = openModal('catalog-form');
   if (row) {
     $('#cf-id').value = row.id;
     $('#cf-brand').value = row.brand;

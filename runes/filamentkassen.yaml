@@ -4,7 +4,7 @@ gameskill:
   category: "Apps"
   description: "A personal filament inventory: track your boxes (kasser) and spools (ruller), scan a spool's barcode from your phone and it lands back in the stock with one tap. Bambu Lab and Polyterra catalogues are pre-seeded, the app installs to your phone's home screen as a PWA, and login is a password with an optional passkey (app-pass) as second factor. One small Node container, SQLite database in /data."
   author: "kristianwind"
-  version: 1
+  version: 2
   icon: "app"
 
   # The app owns its own command (no image entrypoint to keep): `node server.js`

@@ -1,5 +1,5 @@
 // Filamentkassen service worker – cache the app shell, never the API.
-const CACHE = 'filamentkassen-v1';
+const CACHE = 'filamentkassen-v2';
 const SHELL = [
   '/',
   '/index.html',

@@ -83,5 +83,5 @@ dækker hele mappen.
 
 ## Version
 
-`version: 1` i runen — bump tallet ved hver ændring af image eller rune, så
+`version: 2` i runen — bump tallet ved hver ændring af image eller rune, så
 panelet og andre kan se, at der er nyt.
